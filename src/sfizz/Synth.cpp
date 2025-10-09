@@ -1433,8 +1433,12 @@ void Synth::Impl::startVoice(Layer* layer, int delay, const TriggerEvent& trigge
     selectedVoice->reset();
     TriggerEvent resolvedTrigger = triggerEvent;
     resolvedTrigger.expressionTarget = midiInputAdapter_.noteBroadTarget(triggerEvent.source);
-    if (selectedVoice->startVoice(layer, delay, resolvedTrigger))
+    if (selectedVoice->startVoice(layer, delay, resolvedTrigger)) {
         ring.addVoiceToRing(selectedVoice);
+    } else {
+        // Clean up immediately, so the main render loop doesn't try to process it (and it's also available again)
+        selectedVoice->reset();
+    }
 }
 
 void Synth::Impl::checkOffGroups(const Region* region, int delay, int number,
