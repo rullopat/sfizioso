@@ -8,6 +8,56 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-09
+
+Selected fixes and dependency updates from upstream sfizz `develop`, applied by
+cherry-pick. No public API changes.
+
+### Fixed
+
+- Preloaded samples keep their fully loaded state when the file pool's table
+  grows. The flag was lost when entries moved, so those files were queued for
+  loading from disk again on every note.
+- Out-of-range sample indexing when `end_ccN` drives the sample end to zero,
+  and when `loop_crossfade` is longer than a short loop that uses `loop_count`.
+  Unlike upstream, a voice that reaches the end of a sample ending on a
+  non-zero value still holds the last frame while it fades out; upstream's
+  version of this fix makes such a sample drop straight to zero.
+- A voice that fails to start is reset immediately instead of staying
+  allocated until the end of the next block.
+- NaN/Inf checks are no longer optimised away under `-ffast-math`.
+- Scala and KBM tuning files: CR and CRLF line endings, end-of-line `!`
+  comments, 64-bit ratios, and bounds handling in keyboard mappings.
+- Bessel `i0()` overflow and C99/C23 prototypes in cephes, and a missing
+  `inline` in `st_audiofile.hpp`.
+- The test suite passes on macOS; two `[Curve]` cases and the NaN/Inf checker
+  failed there before.
+
+### Changed
+
+- MP3 samples start earlier. The updated decoder skips the encoder header
+  frame and delay, so an MP3 now lines up with the audio it was encoded from
+  (a LAME-encoded test file used to play about 51 ms late). Instruments that
+  compensated with `offset` will shift.
+- The `comp`, `gate`, `limiter` and `rectify` effects output 2 samples earlier
+  and `lofi` 1 sample earlier, following the HIIR update.
+- Updated abseil-cpp to LTS 20250127.2, atomic_queue to 1.9.4, cxxopts to
+  3.3.1, ghc::filesystem to 1.5.16, SIMDe to 0.8.2, dr_libs to `dfbebc36`,
+  stb_vorbis to 1.25, WavPack to 5.9.0, cpuid to 10.0.0, HIIR to 1.50,
+  kiss_fft to `de93ec3`, pugixml to 1.16 and Catch2 to 2.13.10.
+- The minimum CMake version is now 3.16.
+- Current Clang builds the engine without
+  `-Wno-error=missing-template-arg-list-after-template-kw` and
+  `-Wno-deprecated-builtins`.
+- Android: sample-loading threads use foreground priority.
+- CI: the macOS job runs on `macos-15`.
+
+### Added
+
+- RISC-V detection macros in the bundled cpuid platform header.
+- Regression tests for the fully loaded flag, the sample-end and loop cases
+  above, and the fade-out at the end of a sample.
+
 ## [1.2.2] - 2026-09-08
 
 ### Fixed
