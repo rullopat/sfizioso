@@ -2272,3 +2272,26 @@ TEST_CASE("[Synth] Loop count exit with large crossfade does not crash")
         synth.renderBlock(buffer);
     CHECK(synth.getNumActiveVoices() == 0);
 }
+
+TEST_CASE("[Synth] Sample ending on a non-zero value fades out instead of dropping to zero")
+{
+    // root_key_38.flac is 2198 frames long at 44.1 kHz and ends on a non-zero value.
+    // When a voice reaches the end of its sample it has to hold the last frame while
+    // it fades out, and not read the zero padding that follows it (an audible click).
+    constexpr int numFrames = 2198;
+    sfz::Synth synth;
+    synth.setSampleRate(44100);
+    synth.setSamplesPerBlock(4096);
+    sfz::AudioBuffer<float> buffer { 2, static_cast<unsigned>(synth.getSamplesPerBlock()) };
+    synth.loadSfzString(fs::current_path() / "tests/TestFiles/sample_end_fade.sfz", R"(
+        <region> sample=root_key_38.flac pitch_keycenter=60 loop_mode=one_shot
+    )");
+    synth.noteOn(0, 60, 127);
+    synth.renderBlock(buffer);
+
+    const auto left = buffer.getConstSpan(0);
+    const float beforeEnd = std::abs(left[numFrames - 2]);
+    REQUIRE(beforeEnd > 0.01f);
+    CHECK(std::abs(left[numFrames - 1]) > 0.5f * beforeEnd);
+    CHECK(std::abs(left[numFrames]) > 0.5f * beforeEnd);
+}
